@@ -6,7 +6,7 @@ AI-powered agent for managing 1000+ Azure DevOps pipelines across 20 AWS environ
 
 ---
 
-## Quick Start (Your Lenovo i5)
+## Quick Start (Your Server)
 
 ### Prerequisites
 - Docker Desktop installed
