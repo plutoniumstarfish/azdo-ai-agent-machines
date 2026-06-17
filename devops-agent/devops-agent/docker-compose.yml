@@ -1,0 +1,38 @@
+version: '3.9'
+
+services:
+
+  # ── AI Agent Backend ──────────────────────────────────────────
+  agent-api:
+    build: .
+    container_name: devops-agent-api
+    ports:
+      - "8000:8000"
+    environment:
+      # Required
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      # Optional — remove to run in DEMO mode
+      - ADO_ORG=${ADO_ORG:-}
+      - ADO_PROJECT=${ADO_PROJECT:-}
+      - ADO_PAT=${ADO_PAT:-}
+    volumes:
+      - ./backend:/app/backend   # hot reload during dev
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ── Web UI (served by nginx) ──────────────────────────────────
+  agent-ui:
+    image: nginx:alpine
+    container_name: devops-agent-ui
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - agent-api
+    restart: unless-stopped

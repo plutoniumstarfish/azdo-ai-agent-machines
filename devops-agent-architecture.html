@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevOps AI Agent — Architecture</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg:        #0a0e1a;
+    --surface:   #111827;
+    --surface2:  #1a2236;
+    --border:    #1e2d45;
+    --accent:    #3b82f6;
+    --accent2:   #06b6d4;
+    --accent3:   #8b5cf6;
+    --green:     #10b981;
+    --orange:    #f59e0b;
+    --red:       #ef4444;
+    --text:      #e2e8f0;
+    --muted:     #64748b;
+    --mono:      'JetBrains Mono', monospace;
+    --sans:      'Inter', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 40px 24px;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .header .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    color: #fff;
+  }
+  .header p {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* DIAGRAM WRAPPER */
+  .diagram {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* LAYER */
+  .layer {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .layer-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+    padding-left: 4px;
+  }
+
+  /* BOXES */
+  .box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+
+  .box.accent-blue  { border-color: var(--accent);  box-shadow: 0 0 0 1px #3b82f620, 0 4px 24px #3b82f610; }
+  .box.accent-cyan  { border-color: var(--accent2); box-shadow: 0 0 0 1px #06b6d420, 0 4px 24px #06b6d410; }
+  .box.accent-purple{ border-color: var(--accent3); box-shadow: 0 0 0 1px #8b5cf620, 0 4px 24px #8b5cf610; }
+  .box.accent-green { border-color: var(--green);   box-shadow: 0 0 0 1px #10b98120, 0 4px 24px #10b98110; }
+  .box.accent-orange{ border-color: var(--orange);  box-shadow: 0 0 0 1px #f59e0b20, 0 4px 24px #f59e0b10; }
+
+  /* INTERFACE ROW */
+  .interface-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+
+  .iface-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .iface-card .icon { font-size: 22px; margin-bottom: 6px; }
+  .iface-card .label { font-size: 13px; font-weight: 500; color: var(--text); }
+  .iface-card .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ARROW */
+  .arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    color: var(--muted);
+    font-size: 20px;
+    position: relative;
+  }
+  .arrow::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+    transform: translateX(-50%);
+  }
+  .arrow span {
+    background: var(--bg);
+    padding: 0 8px;
+    z-index: 1;
+    position: relative;
+    font-size: 18px;
+  }
+
+  /* BRAIN BOX */
+  .brain-box {
+    background: linear-gradient(135deg, #111827 0%, #1a1f35 100%);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 6px;
+    box-shadow: 0 0 40px #3b82f615;
+  }
+  .brain-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .brain-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .brain-title { font-size: 16px; font-weight: 600; color: #fff; }
+  .brain-sub { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+
+  .brain-tags {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid;
+  }
+  .tag.blue   { color: var(--accent);  border-color: #3b82f640; background: #3b82f610; }
+  .tag.purple { color: var(--accent3); border-color: #8b5cf640; background: #8b5cf610; }
+  .tag.cyan   { color: var(--accent2); border-color: #06b6d440; background: #06b6d410; }
+  .tag.green  { color: var(--green);   border-color: #10b98140; background: #10b98110; }
+
+  /* TOOLS GRID */
+  .tools-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+
+  .tool-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .tool-card.blue   { border-top: 2px solid var(--accent); }
+  .tool-card.cyan   { border-top: 2px solid var(--accent2); }
+  .tool-card.purple { border-top: 2px solid var(--accent3); }
+  .tool-card.green  { border-top: 2px solid var(--green); }
+
+  .tool-header {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+  }
+  .tool-icon { font-size: 18px; }
+  .tool-name { font-size: 13px; font-weight: 600; color: #fff; }
+
+  .tool-items { list-style: none; }
+  .tool-items li {
+    font-size: 12px;
+    color: var(--muted);
+    padding: 3px 0;
+    padding-left: 12px;
+    position: relative;
+    font-family: var(--mono);
+  }
+  .tool-items li::before {
+    content: '→';
+    position: absolute; left: 0;
+    color: var(--border);
+  }
+
+  /* INFRA SPLIT */
+  .infra-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+
+  .infra-card {
+    border-radius: 10px;
+    padding: 16px;
+    border: 1px solid var(--border);
+  }
+  .infra-card.azure { background: #0e1a2e; border-color: #0078d4; }
+  .infra-card.aws   { background: #1a1200; border-color: #f59e0b; }
+
+  .infra-header {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+  }
+  .infra-logo {
+    font-size: 20px;
+  }
+  .infra-title { font-size: 13px; font-weight: 600; }
+  .infra-card.azure .infra-title { color: #4fa3e3; }
+  .infra-card.aws   .infra-title { color: var(--orange); }
+
+  .infra-items { list-style: none; }
+  .infra-items li {
+    font-size: 11px;
+    color: var(--muted);
+    padding: 3px 0;
+    font-family: var(--mono);
+    padding-left: 12px;
+    position: relative;
+  }
+  .infra-items li::before { content: '·'; position: absolute; left: 0; }
+
+  /* HARDWARE BOX */
+  .hw-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: center;
+  }
+  .hw-specs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hw-spec {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+  }
+  .hw-verdict {
+    text-align: right;
+  }
+  .hw-verdict .badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--mono);
+  }
+  .badge.ok     { background: #10b98120; color: var(--green);  border: 1px solid #10b98140; }
+  .badge.warn   { background: #f59e0b20; color: var(--orange); border: 1px solid #f59e0b40; }
+  .hw-note { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* SECTION HEADER */
+  .section-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 32px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* FLOW EXAMPLE */
+  .flow-example {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 6px;
+  }
+  .flow-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent2);
+    font-family: var(--mono);
+    margin-bottom: 12px;
+  }
+  .flow-steps {
+    display: flex;
+    gap: 0;
+    align-items: stretch;
+    overflow-x: auto;
+  }
+  .flow-step {
+    flex: 1;
+    min-width: 120px;
+    text-align: center;
+    position: relative;
+  }
+  .flow-step:not(:last-child)::after {
+    content: '→';
+    position: absolute;
+    right: -10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 14px;
+    z-index: 1;
+  }
+  .step-bubble {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 8px;
+    margin: 0 12px 0 0;
+  }
+  .step-bubble .step-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .step-bubble .step-text {
+    font-size: 11px;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  /* DEPLOY SECTION */
+  .deploy-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .deploy-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .deploy-card-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 4px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .deploy-card p {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 8px;
+  }
+  .deploy-badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .deploy-badge.easy   { background: #10b98120; color: var(--green);  }
+  .deploy-badge.medium { background: #f59e0b20; color: var(--orange); }
+  .deploy-badge.pro    { background: #8b5cf620; color: var(--accent3);}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="eyebrow">Enterprise DevOps</div>
+  <h1>AI Agent Architecture</h1>
+  <p>Azure DevOps · AWS · Terraform · Lambda · 1000+ Pipelines</p>
+</div>
+
+<div class="diagram">
+
+  <!-- INTERFACE LAYER -->
+  <div class="section-title">Interface Layer</div>
+  <div class="interface-row">
+    <div class="iface-card">
+      <div class="icon">💬</div>
+      <div class="label">Teams / Slack Bot</div>
+      <div class="sub">Primary interface</div>
+    </div>
+    <div class="iface-card">
+      <div class="icon">🖥️</div>
+      <div class="label">Web UI</div>
+      <div class="sub">Self-service portal</div>
+    </div>
+    <div class="iface-card">
+      <div class="icon">⌨️</div>
+      <div class="label">CLI Tool</div>
+      <div class="sub">Engineer terminal</div>
+    </div>
+  </div>
+
+  <div class="arrow"><span>↓</span></div>
+
+  <!-- AI BRAIN -->
+  <div class="section-title">Agent Brain</div>
+  <div class="brain-box">
+    <div class="brain-header">
+      <div class="brain-icon">🧠</div>
+      <div>
+        <div class="brain-title">Claude AI Agent</div>
+        <div class="brain-sub">claude-sonnet-4-6 · Anthropic API</div>
+      </div>
+    </div>
+    <div class="brain-tags">
+      <span class="tag blue">Intent Understanding</span>
+      <span class="tag purple">Multi-step Planning</span>
+      <span class="tag cyan">Tool Orchestration</span>
+      <span class="tag green">Human-in-the-loop Confirmation</span>
+      <span class="tag blue">Context Memory (per session)</span>
+      <span class="tag purple">YAML Generation</span>
+    </div>
+  </div>
+
+  <div class="arrow"><span>↓</span></div>
+
+  <!-- TOOL LAYER -->
+  <div class="section-title">Tool Layer — Python Functions</div>
+  <div class="tools-grid">
+    <div class="tool-card blue">
+      <div class="tool-header">
+        <span class="tool-icon">🔧</span>
+        <span class="tool-name">ADO REST API Tool</span>
+      </div>
+      <ul class="tool-items">
+        <li>CRUD classic release pipelines</li>
+        <li>Clone pipeline definitions</li>
+        <li>Manage approvals & gates</li>
+        <li>Query pipeline run history</li>
+        <li>Trigger YAML pipelines</li>
+      </ul>
+    </div>
+    <div class="tool-card cyan">
+      <div class="tool-header">
+        <span class="tool-icon">📁</span>
+        <span class="tool-name">Git / Template Tool</span>
+      </div>
+      <ul class="tool-items">
+        <li>Generate YAML from Jinja2 templates</li>
+        <li>Create branches & PRs</li>
+        <li>Read existing pipeline files</li>
+        <li>Push changes to template repo</li>
+        <li>Tag & version templates</li>
+      </ul>
+    </div>
+    <div class="tool-card purple">
+      <div class="tool-header">
+        <span class="tool-icon">📊</span>
+        <span class="tool-name">ADO Query Tool</span>
+      </div>
+      <ul class="tool-items">
+        <li>Pipeline health & status</li>
+        <li>Failure log analysis</li>
+        <li>Deployment frequency metrics</li>
+        <li>Environment status across 20 envs</li>
+        <li>Audit trail queries</li>
+      </ul>
+    </div>
+    <div class="tool-card green">
+      <div class="tool-header">
+        <span class="tool-icon">☁️</span>
+        <span class="tool-name">AWS Validation Tool</span>
+      </div>
+      <ul class="tool-items">
+        <li>Validate Lambda function exists</li>
+        <li>Check API Gateway health</li>
+        <li>Verify S3 bucket config</li>
+        <li>IAM role validation (OIDC)</li>
+        <li>Environment readiness checks</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="arrow"><span>↓</span></div>
+
+  <!-- INFRASTRUCTURE LAYER -->
+  <div class="section-title">Infrastructure</div>
+  <div class="infra-split">
+    <div class="infra-card azure">
+      <div class="infra-header">
+        <span class="infra-logo">🔵</span>
+        <span class="infra-title">Azure DevOps</span>
+      </div>
+      <ul class="infra-items">
+        <li>1000+ Classic Release Pipelines</li>
+        <li>1000+ YAML Build Pipelines</li>
+        <li>Central template repo</li>
+        <li>ADO Environments (20 envs)</li>
+        <li>Variable Groups + Key Vault</li>
+        <li>Service Connections (OIDC)</li>
+      </ul>
+    </div>
+    <div class="infra-card aws">
+      <div class="infra-header">
+        <span class="infra-logo">🟠</span>
+        <span class="infra-title">AWS Cloud</span>
+      </div>
+      <ul class="infra-items">
+        <li>Lambda functions</li>
+        <li>API Gateway</li>
+        <li>S3 buckets</li>
+        <li>Terraform remote state (S3 + DynamoDB)</li>
+        <li>IAM OIDC roles per environment</li>
+        <li>20 deployment environments</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- EXAMPLE FLOW -->
+  <div class="section-title">Example Flow — Onboard New Service</div>
+  <div class="flow-example">
+    <div class="flow-title">// Engineer: "Onboard payments-api — Lambda + Terraform, all 20 envs, approval on staging & prod"</div>
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="step-bubble">
+          <div class="step-num">01</div>
+          <div class="step-text">Agent parses intent & confirms plan</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-bubble">
+          <div class="step-num">02</div>
+          <div class="step-text">Generates YAML from lambda template</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-bubble">
+          <div class="step-num">03</div>
+          <div class="step-text">Raises PR to template repo</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-bubble">
+          <div class="step-num">04</div>
+          <div class="step-text">Clones classic release pipeline via REST API</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-bubble">
+          <div class="step-num">05</div>
+          <div class="step-text">Sets approvals on staging & prod stages</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-bubble">
+          <div class="step-num">06</div>
+          <div class="step-text">Returns links — done in 30s</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEPLOYMENT OPTIONS -->
+  <div class="section-title">Deployment Options — Your Lenovo i5</div>
+  <div class="deploy-grid">
+    <div class="deploy-card">
+      <div class="deploy-card-title">🐳 Docker Compose <span class="deploy-badge easy">Recommended</span></div>
+      <p>Run agent + FastAPI backend + simple web UI locally. No GPU needed — Claude API does the heavy lifting in the cloud.</p>
+      <span class="deploy-badge easy">✅ Works on your i5</span>
+    </div>
+    <div class="deploy-card">
+      <div class="deploy-card-title">☁️ Azure Container App <span class="deploy-badge medium">Team Use</span></div>
+      <p>Deploy to Azure so your whole team can use it. Scales to zero when idle, costs near nothing at DevOps usage levels.</p>
+      <span class="deploy-badge medium">⚡ Best for enterprise</span>
+    </div>
+    <div class="deploy-card">
+      <div class="deploy-card-title">🦙 Local LLM <span class="deploy-badge pro">GPU Path</span></div>
+      <p>Run Ollama + CodeLlama locally if you want zero cloud dependency. Your GPU helps here — but Claude API is far better quality.</p>
+      <span class="deploy-badge pro">⚠️ Quality tradeoff</span>
+    </div>
+  </div>
+
+  <!-- HARDWARE NOTE -->
+  <div class="section-title">Hardware Assessment</div>
+  <div class="hw-box">
+    <div>
+      <div style="font-size:13px; font-weight:600; color:#fff; margin-bottom:10px;">Lenovo i5 + GPU</div>
+      <div class="hw-specs">
+        <span class="hw-spec">🧠 i5 CPU — sufficient</span>
+        <span class="hw-spec">🎮 GPU — not needed for Claude API</span>
+        <span class="hw-spec">💾 8GB RAM minimum</span>
+        <span class="hw-spec">🐳 Docker Desktop</span>
+        <span class="hw-spec">🐍 Python 3.11+</span>
+      </div>
+    </div>
+    <div class="hw-verdict">
+      <div class="badge ok">✅ Good for Dev/POC</div>
+      <div class="hw-note">Claude API = cloud inference<br>Your machine just runs the agent code</div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
